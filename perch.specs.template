@@ -3,7 +3,7 @@
 --defsym=__stack_size_min=$WITH_STACK_SIZE
 
 *heap_var:
---defsym=__heap_size_min=$WITH_HEAP_SIZE
+--defsym=__heap_size=$WITH_HEAP_SIZE
 
 *dram_var:
 --defsym=__dram_base=$WITH_DRAM_BASE

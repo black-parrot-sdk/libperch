@@ -6,7 +6,7 @@
 #include <bp_aviary.h>
 #include <bp_config.h>
 #include <bp_host.h>
-#include <encoding.h>
+#include <dramfs/encoding.h>
 
 #ifdef __cplusplus
 extern "C" {

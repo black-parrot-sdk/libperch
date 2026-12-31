@@ -2,8 +2,8 @@
 #define AVIARY_H
 
 //
-// This file MUST be kept in sync with black-parrot/bp_common/src/include/bp_common_aviary_cfg_pkgdef.svh
-//   (bp_proc_param_s: one entry per field, in order, 4 bytes each)
+// Generated from bp_proc_param_s in black-parrot/bp_common/src/include/bp_common_aviary_cfg_pkgdef.svh
+//   by black-parrot/bp_common/software/py/aviary_header.py. Do not edit; regenerate it instead.
 // It defines a software interface to the hardware parameters available in a BP processor.
 //   Currently this is implemented as a non-synth ROM in a host module, but on a real BP chip
 //   this file could be in flash, some static bootrom, etc. For this reason, we don't

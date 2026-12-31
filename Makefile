@@ -1,13 +1,25 @@
-WITH_PREFIX     ?= /usr/install
+# Defaults for building in this directory of black-parrot-sdk. The SDK's
+# top-level Makefile exports its own settings, which win over these.
+BP_DIR         ?= $(abspath $(CURDIR)/..)
+BP_INSTALL_DIR ?= $(BP_DIR)/install
+export PATH    := $(BP_INSTALL_DIR)/bin:$(PATH)
+
+# The sizes are the SDK's for its default platform, dromajo_cosim
+WITH_PREFIX     ?= $(BP_INSTALL_DIR)
 WITH_TRIPLE     ?= riscv64-unknown-elf
 WITH_MARCH      ?= rv64gc
 WITH_MABI       ?= lp64d
 WITH_DRAM_BASE  ?= 0x80000000
-WITH_STACK_SIZE ?= 0x01000000
-WITH_HEAP_SIZE  ?= 0x10000000
-WITH_BOOT_HART  ?= 0x0
+WITH_STACK_SIZE ?= 24K
+WITH_HEAP_SIZE  ?= 128K
+WITH_BOOT_HART  ?= 0
 
-PYTHON ?= python
+# envsubst reads these from the environment
+export WITH_MARCH WITH_MABI WITH_DRAM_BASE WITH_STACK_SIZE WITH_HEAP_SIZE WITH_BOOT_HART
+
+.DEFAULT_GOAL := all
+.PHONY: all install install_data install_hdrs clean FORCE
+
 ENVSUBST ?= envsubst
 RM ?= rm
 INSTALL ?= install
@@ -45,6 +57,8 @@ libperch_asm_objs := $(libperch_asm_srcs:.S=.o)
 PERCH_PREFIX := $(WITH_PREFIX)/$(WITH_TRIPLE)
 PERCH_CC  := $(WITH_TRIPLE)-gcc
 PERCH_CXX := $(WITH_TRIPLE)-g++
+# Not the host's ar: macOS's leaves the RISC-V objects out of the archive
+PERCH_AR  := $(WITH_TRIPLE)-ar
 PERCH_CFLAGS := -march=$(WITH_MARCH) -mabi=$(WITH_MABI)
 PERCH_CFLAGS += -mcmodel=medany -mstrict-align -nostartfiles -nostdlib
 PERCH_CFLAGS += -I.
@@ -55,17 +69,20 @@ $(libperch_asm_objs): %.o: %.S
 $(libperch_c_objs): %.o: %.c
 	$(PERCH_CC) $(PERCH_CFLAGS) -o $@ -c $<
 
-$(libperch_specs): %.specs: %.specs.template
+# Always regenerated: it depends on the WITH_* settings, not only the template
+$(libperch_specs): %.specs: %.specs.template FORCE
 	$(ENVSUBST) < $< > $@
 
 $(libperch_lib): $(libperch_c_objs) $(libperch_asm_objs)
-	$(AR) rcs $@ $^
+	$(PERCH_AR) rcs $@ $^
 
 install_data: $(libperch_lib) $(libperch_data)
-	$(INSTALL) -m644 -p -D -t $(PERCH_PREFIX)/lib $^
+	mkdir -p $(PERCH_PREFIX)/lib
+	$(INSTALL) -m644 -p $^ $(PERCH_PREFIX)/lib
 
 install_hdrs: $(libperch_hdrs)
-	$(INSTALL) -m644 -p -D -t $(PERCH_PREFIX)/include $^
+	mkdir -p $(PERCH_PREFIX)/include
+	$(INSTALL) -m644 -p $^ $(PERCH_PREFIX)/include
 
 all: $(libperch_lib) $(libperch_data)
 
@@ -74,6 +91,6 @@ install: install_hdrs install_data
 clean:
 	$(RM) -f $(libperch_c_objs)
 	$(RM) -f $(libperch_asm_objs)
-	$(RM) -f $(libperch_libs)
+	$(RM) -f $(libperch_lib)
 	$(RM) -f $(libperch_specs)
 

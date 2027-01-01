@@ -3,9 +3,10 @@
 #include <bp_aviary.h>
 #include <bp_l2_cache.h>
 
-// libperch_rom.a, which --specs=perch_rom.specs links: reads the parameter ROM
-//   once, at boot, into what the rest of libperch uses. Programs without it
-//   don't touch the ROM, which a system may not have
+// libperch_tethered.a, which --specs=perch_tethered.specs links, is for
+//   BlackParrot's tethered testbench, whose host has the parameter ROM. This
+//   reads the ROM once, at boot, into what the rest of libperch uses. Programs
+//   without it don't touch the ROM, which other systems may not have
 
 #define PARAM_SENTINEL_VALUE 0x4c415354 // "LAST"
 

@@ -25,9 +25,10 @@ RM ?= rm
 INSTALL ?= install
 
 libperch_specs := perch.specs
-# Reads the parameter ROM at boot into libperch's copies; a program links it
-#   with --specs=perch_rom.specs, after perch.specs
-libperch_rom_specs := perch_rom.specs
+# For BlackParrot's tethered testbench, whose host has the parameter ROM: reads
+#   it at boot into libperch's copies. A program links it with
+#   --specs=perch_tethered.specs, after perch.specs
+libperch_tethered_specs := perch_tethered.specs
 
 libperch_c_srcs := \
 	bp_trap.c \
@@ -36,7 +37,7 @@ libperch_c_srcs := \
 	bsg_newlib_intf.c \
 	bp_utils.c
 
-libperch_rom_c_srcs := \
+libperch_tethered_c_srcs := \
 	bp_param_rom.c
 
 libperch_asm_srcs := \
@@ -55,11 +56,11 @@ libperch_hdrs := \
 	bp_utils.h
 
 libperch_lib := libperch.a
-libperch_rom_lib := libperch_rom.a
-libperch_data := $(libperch_specs) $(libperch_rom_specs)
+libperch_tethered_lib := libperch_tethered.a
+libperch_data := $(libperch_specs) $(libperch_tethered_specs)
 
 libperch_c_objs := $(libperch_c_srcs:.c=.o)
-libperch_rom_c_objs := $(libperch_rom_c_srcs:.c=.o)
+libperch_tethered_c_objs := $(libperch_tethered_c_srcs:.c=.o)
 libperch_asm_objs := $(libperch_asm_srcs:.S=.o)
 
 PERCH_PREFIX := $(WITH_PREFIX)/$(WITH_TRIPLE)
@@ -74,7 +75,7 @@ PERCH_CFLAGS += -I.
 $(libperch_asm_objs): %.o: %.S
 	$(PERCH_CC) $(PERCH_CFLAGS) -o $@ -c $<
 
-$(libperch_c_objs) $(libperch_rom_c_objs): %.o: %.c
+$(libperch_c_objs) $(libperch_tethered_c_objs): %.o: %.c
 	$(PERCH_CC) $(PERCH_CFLAGS) -o $@ -c $<
 
 # Always regenerated: it depends on the WITH_* settings, not only the template
@@ -84,10 +85,10 @@ $(libperch_specs): %.specs: %.specs.template FORCE
 $(libperch_lib): $(libperch_c_objs) $(libperch_asm_objs)
 	$(PERCH_AR) rcs $@ $^
 
-$(libperch_rom_lib): $(libperch_rom_c_objs)
+$(libperch_tethered_lib): $(libperch_tethered_c_objs)
 	$(PERCH_AR) rcs $@ $^
 
-install_data: $(libperch_lib) $(libperch_rom_lib) $(libperch_data)
+install_data: $(libperch_lib) $(libperch_tethered_lib) $(libperch_data)
 	mkdir -p $(PERCH_PREFIX)/lib
 	$(INSTALL) -m644 -p $^ $(PERCH_PREFIX)/lib
 
@@ -95,13 +96,13 @@ install_hdrs: $(libperch_hdrs)
 	mkdir -p $(PERCH_PREFIX)/include
 	$(INSTALL) -m644 -p $^ $(PERCH_PREFIX)/include
 
-all: $(libperch_lib) $(libperch_rom_lib) $(libperch_data)
+all: $(libperch_lib) $(libperch_tethered_lib) $(libperch_data)
 
 install: install_hdrs install_data
 
 clean:
-	$(RM) -f $(libperch_c_objs) $(libperch_rom_c_objs)
+	$(RM) -f $(libperch_c_objs) $(libperch_tethered_c_objs)
 	$(RM) -f $(libperch_asm_objs)
-	$(RM) -f $(libperch_lib) $(libperch_rom_lib)
+	$(RM) -f $(libperch_lib) $(libperch_tethered_lib)
 	$(RM) -f $(libperch_specs)
 

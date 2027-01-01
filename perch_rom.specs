@@ -1,4 +1,0 @@
-%rename lib perch_rom_lib
-
-*lib:
-%(perch_rom_lib) --whole-archive -lperch_rom --no-whole-archive

@@ -1,0 +1,4 @@
+%rename lib perch_tethered_lib
+
+*lib:
+%(perch_tethered_lib) --whole-archive -lperch_tethered --no-whole-archive

@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+#
+#   aviary_header.py
+#
+#   Generates bp_aviary.h from bp_proc_param_s in black-parrot, which it reads
+#   with slang (pip install pyslang==12.3.0).
+#
+#   The parameter ROM in bp_nonsynth_host holds bp_proc_param_s, one 32-bit
+#   word per field in declaration order, and then a fixed word, the sentinel.
+#
+#   aviary_header.py <black-parrot> -o bp_aviary.h       writes the header
+#   aviary_header.py <black-parrot> --check bp_aviary.h  exits with 1 if it is out of date
+#
+
+import argparse
+import os
+import sys
+
+from pyslang import Diags
+from pyslang.driver import Driver
+
+include_dir = "bp_common/src/include"
+rom_base_addr = 0x120000
+
+preamble = """\
+#ifndef AVIARY_H
+#define AVIARY_H
+
+//
+// Generated from bp_proc_param_s in black-parrot/bp_common/src/include/bp_common_aviary_cfg_pkgdef.svh
+//   by aviary_header.py. Do not edit; regenerate it instead.
+// It defines a software interface to the hardware parameters available in a BP processor.
+//   Currently this is implemented as a non-synth ROM in a host module, but on a real BP chip
+//   this file could be in flash, some static bootrom, etc. For this reason, we don't
+//   optimize for size.
+//
+
+#define PARAM_ROM_BASE_ADDR 0x%x
+
+"""
+
+def rom_fields(bp_dir):
+  """Returns the field names of bp_proc_param_s, in ROM order."""
+  inc = os.path.join(os.path.abspath(bp_dir), include_dir)
+  driver = Driver()
+  driver.addStandardArgs()
+  args = 'slang -I "%s" "%s"' % (inc, os.path.join(inc, "bp_common_pkg.sv"))
+  if not (driver.parseCommandLine(args) and driver.processOptions() and driver.parseAllSources()):
+    raise ValueError("slang can't read bp_common_pkg.sv in %s" % inc)
+
+  # slang recovers from syntax errors, which could drop a field. BaseJump STL's
+  # headers aren't on the include path, because the struct doesn't need them
+  for tree in driver.syntaxTrees:
+    for d in tree.diagnostics:
+      if d.isError() and d.code != Diags.CouldNotOpenIncludeFile:
+        raise ValueError("syntax error at %s:%d" % (driver.sourceManager.getFileName(d.location),
+                                                    driver.sourceManager.getLineNumber(d.location)))
+
+  package = driver.createCompilation().getPackage("bp_common_pkg")
+  typedef = package.find("bp_proc_param_s") if package else None
+  if typedef is None or not typedef.targetType.type.isStruct:
+    raise ValueError("no valid bp_proc_param_s in bp_common_pkg")
+
+  fields = list(typedef.targetType.type)
+  # Anything else doesn't line up with the ROM's words
+  odd = [f.name for f in fields if f.type.bitWidth != 32]
+  if odd:
+    raise ValueError("bp_proc_param_s fields that aren't 32 bits: %s" % ", ".join(odd))
+  return [f.name for f in fields]
+
+def header(fields):
+  lines = [preamble % rom_base_addr]
+  for i, f in enumerate(fields + ["sentinel"]):
+    name = "PARAM_" + f.upper()
+    lines.append("#define %-42s((char *)(PARAM_ROM_BASE_ADDR | 0x%04x))\n" % (name, 4*i))
+  lines.append("\n#endif\n\n")
+  return "".join(lines)
+
+if __name__ == "__main__":
+  parser = argparse.ArgumentParser(description="Generates bp_aviary.h from bp_proc_param_s")
+  parser.add_argument("bp_dir", metavar="black-parrot", help="path of a black-parrot checkout")
+  group = parser.add_mutually_exclusive_group()
+  group.add_argument("-o", "--output", help="file to write (default: stdout)")
+  group.add_argument("--check", metavar="bp_aviary.h", help="exit with 1 if this file is out of date")
+  args = parser.parse_args()
+
+  try:
+    text = header(rom_fields(args.bp_dir))
+  except ValueError as e:
+    sys.exit("aviary_header.py: %s" % e)
+
+  if args.check:
+    with open(args.check) as f:
+      if f.read() != text:
+        sys.exit("%s is out of date: regenerate it with aviary_header.py" % args.check)
+  elif args.output:
+    with open(args.output, "w") as f:
+      f.write(text)
+  else:
+    sys.stdout.write(text)

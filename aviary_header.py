@@ -7,7 +7,8 @@
 #
 #   Each tile's config block (bp_me_cfg_slice) has the parameter ROM at 0x1000:
 #   bp_proc_param_s, one 32-bit word per field in declaration order, and then
-#   a fixed word, the sentinel. The header gives tile 0's addresses.
+#   a fixed word, the sentinel. The header gives tile 0's addresses, and the
+#   values of the enums declared with bp_proc_param_s, which its fields use.
 #
 #   aviary_header.py <black-parrot> -o bp_aviary.h       writes the header
 #   aviary_header.py <black-parrot> --check bp_aviary.h  exits with 1 if it is out of date
@@ -18,6 +19,7 @@ import os
 import sys
 
 from pyslang import Diags
+from pyslang.ast import SymbolKind
 from pyslang.driver import Driver
 
 include_dir = "bp_common/src/include"
@@ -46,7 +48,8 @@ preamble = """\
 """
 
 def rom_layout(bp_dir):
-  """Returns the field names of bp_proc_param_s, in ROM order, and the sentinel."""
+  """Returns the field names of bp_proc_param_s, in ROM order, the sentinel, and
+  the enums declared in the same file: (name, is a bitmask, [(member, value)])."""
   inc = os.path.join(os.path.abspath(bp_dir), include_dir)
   driver = Driver()
   driver.addStandardArgs()
@@ -76,9 +79,30 @@ def rom_layout(bp_dir):
   sentinel = package.find("param_rom_sentinel_gp")
   if sentinel is None or sentinel.value.hasUnknown():
     raise ValueError("no valid param_rom_sentinel_gp in bp_common_pkg")
-  return [f.name for f in fields], int(sentinel.value.value)
 
-def header(fields, sentinel):
+  # A bp_<x>_t next to bp_<x>_e makes the enum's values bit positions in a mask
+  source = driver.sourceManager.getFileName
+  enums = []
+  for m in package:
+    if m.kind != SymbolKind.TypeAlias or not m.targetType.type.isEnum:
+      continue
+    if source(m.location) != source(typedef.location):
+      continue
+    values = [v for v in m.targetType.type if v.kind == SymbolKind.EnumValue]
+    if any(v.value.hasUnknown() for v in values):
+      raise ValueError("%s has a value with x or z bits" % m.name)
+    is_mask = m.name.endswith("_e") and package.find(m.name[:-2] + "_t") is not None
+    enums.append((m.name, is_mask, [(v.name, int(v.value.value)) for v in values]))
+
+  return [f.name for f in fields], int(sentinel.value.value), enums
+
+def header(fields, sentinel, enums):
+  names = ["PARAM_" + f.upper() for f in fields + ["sentinel"]]
+  names += ["PARAM_" + v.upper() for _, _, values in enums for v, _ in values]
+  clashes = sorted(set(n for n in names if names.count(n) > 1))
+  if clashes:
+    raise ValueError("names generated twice: %s" % ", ".join(clashes))
+
   lines = [preamble % rom_base_addr]
   for i, f in enumerate(fields + ["sentinel"]):
     name = "PARAM_" + f.upper()
@@ -87,6 +111,10 @@ def header(fields, sentinel):
   lines.append("#define PARAM_ROM_WORDS %d\n" % (len(fields) + 1))
   lines.append("// The sentinel's value\n")
   lines.append("#define PARAM_SENTINEL_VALUE 0x%08x\n" % sentinel)
+  for name, is_mask, values in enums:
+    lines.append("\n// %s%s\n" % (name, ": bit positions in a %s_t" % name[:-2] if is_mask else ""))
+    for v, value in values:
+      lines.append("#define %-42s%d\n" % ("PARAM_" + v.upper(), value))
   lines.append("\n#endif\n\n")
   return "".join(lines)
 

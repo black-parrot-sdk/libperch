@@ -109,5 +109,56 @@
 // The sentinel's value
 #define PARAM_SENTINEL_VALUE 0x4c415354
 
+// bp_cache_features_e: bit positions in a bp_cache_features_t
+#define PARAM_E_CFG_ENABLED                       0
+#define PARAM_E_CFG_COHERENT                      1
+#define PARAM_E_CFG_WRITEBACK                     2
+#define PARAM_E_CFG_WORD_TRACKING                 3
+#define PARAM_E_CFG_LR_SC                         4
+#define PARAM_E_CFG_AMO_SWAP                      5
+#define PARAM_E_CFG_AMO_FETCH_LOGIC               6
+#define PARAM_E_CFG_AMO_FETCH_ARITHMETIC          7
+#define PARAM_E_CFG_HIT_UNDER_MISS                8
+#define PARAM_E_CFG_MISALIGNED                    9
+
+// bp_integer_support_e: bit positions in a bp_integer_support_t
+#define PARAM_E_BASIC                             0
+#define PARAM_E_CATCHUP                           1
+
+// bp_muldiv_support_e: bit positions in a bp_muldiv_support_t
+#define PARAM_E_IDIV                              0
+#define PARAM_E_IMUL                              1
+#define PARAM_E_IMULH                             2
+#define PARAM_E_IDIV2B                            3
+
+// bp_fpu_support_e: bit positions in a bp_fpu_support_t
+#define PARAM_E_FMA                               0
+#define PARAM_E_FDIVSQRT                          1
+#define PARAM_E_FDIVSQRT2B                        2
+
+// bp_bitmanip_support_e: bit positions in a bp_bitmanip_support_t
+#define PARAM_E_ZBA                               0
+#define PARAM_E_ZBB                               1
+#define PARAM_E_ZBC                               2
+#define PARAM_E_ZBS                               3
+
+// bp_compressed_support_e: bit positions in a bp_compressed_support_t
+#define PARAM_E_COMPRESSED                        0
+
+// bp_sacc_type_e
+#define PARAM_E_SACC_NONE                         0
+#define PARAM_E_SACC_VDP                          1
+#define PARAM_E_SACC_SCRATCHPAD                   2
+
+// bp_cacc_type_e
+#define PARAM_E_CACC_NONE                         0
+#define PARAM_E_CACC_VDP                          1
+
+// bp_cce_type_e
+#define PARAM_E_CCE_UCE                           0
+#define PARAM_E_CCE_FSM                           1
+#define PARAM_E_CCE_UCODE                         2
+#define PARAM_E_CCE_HYBRID                        3
+
 #endif
 

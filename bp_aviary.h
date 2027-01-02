@@ -4,13 +4,11 @@
 //
 // Generated from bp_proc_param_s in black-parrot/bp_common/src/include/bp_common_aviary_cfg_pkgdef.svh
 //   by aviary_header.py. Do not edit; regenerate it instead.
-// It defines a software interface to the hardware parameters available in a BP processor.
-//   Currently this is implemented as a non-synth ROM in a host module, but on a real BP chip
-//   this file could be in flash, some static bootrom, etc. For this reason, we don't
-//   optimize for size.
+// It defines a software interface to the hardware parameters available in a BP processor:
+//   a ROM in each tile's config block. These addresses are tile 0's.
 //
 
-#define PARAM_ROM_BASE_ADDR 0x120000
+#define PARAM_ROM_BASE_ADDR 0x201000
 
 #define PARAM_CC_X_DIM                            ((char *)(PARAM_ROM_BASE_ADDR | 0x0000))
 #define PARAM_CC_Y_DIM                            ((char *)(PARAM_ROM_BASE_ADDR | 0x0004))

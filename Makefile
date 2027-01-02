@@ -31,7 +31,8 @@ libperch_c_srcs := \
 	bp_l2_cache.c \
 	emulation.c \
 	bsg_newlib_intf.c \
-	bp_utils.c
+	bp_utils.c \
+	bp_param_rom.c
 
 libperch_asm_srcs := \
 	atomics.S \

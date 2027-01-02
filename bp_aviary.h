@@ -99,5 +99,8 @@
 #define PARAM_DMA_NOC_MAX_CREDITS                 ((char *)(PARAM_ROM_BASE_ADDR | 0x0150))
 #define PARAM_SENTINEL                            ((char *)(PARAM_ROM_BASE_ADDR | 0x0154))
 
+// The fields and the sentinel, one 32-bit word each
+#define PARAM_ROM_WORDS 86
+
 #endif
 

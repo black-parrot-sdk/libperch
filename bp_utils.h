@@ -33,6 +33,7 @@ void bp_panic(char *message) __attribute__((noreturn));
 
 void bp_finish(uint8_t code) __attribute__((noreturn));
 
+// A parameter ROM field, such as PARAM_NUM_CCE, from libperch's copy of the ROM
 uint32_t bp_param_get(char *addr);
 
 #ifdef __cplusplus

@@ -35,22 +35,6 @@
 #define L2_CCE_OFFSET   24
 #define L2_CCE_MASK     0x7f
 
-// What the L2 ops need to know about the configuration. The defaults are one
-//   CCE, slice, bank, set and way. The parameter ROM is slow and needs M mode,
-//   so the L2 ops don't read it: libperch reads it once, at boot, into these
-//   fields, and any program can set them
-typedef struct {
-  uint32_t num_cce;
-  uint32_t lce_sets;      // the most sets of any L1; the home CCE hash uses it
-  uint32_t block_width;   // BedRock's block width, in bits
-  uint32_t l2_slices;
-  uint32_t l2_banks;
-  uint32_t l2_sets;
-  uint32_t l2_assoc;
-} bp_l2_params_s;
-
-extern bp_l2_params_s bp_l2_params;
-
   void l2cache_afl(uintptr_t address);
 
   void l2cache_aflinv(uintptr_t address);

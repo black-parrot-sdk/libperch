@@ -3,16 +3,6 @@
 #include <bp_utils.h>
 #include <bp_aviary.h>
 
-bp_l2_params_s bp_l2_params = {
-  .num_cce     = 1,
-  .lce_sets    = 1,
-  .block_width = 512,
-  .l2_slices   = 1,
-  .l2_banks    = 1,
-  .l2_sets     = 1,
-  .l2_assoc    = 1
-};
-
   // bsg_hash_bank's bank for a count of 2^n * (2^m - 1) over a width-bit input
   static uint64_t l2cache_hash_bank(uint64_t banks, uint64_t in, int width) {
     if (banks <= 1)
@@ -49,12 +39,18 @@ bp_l2_params_s bp_l2_params = {
   // The CCE whose L2 holds a line, as bp_me_addr_to_cce_id finds it: the set
   //   bits of the line number, reversed, hashed across the CCEs
   static uint64_t l2cache_cce(uintptr_t address) {
-    uint64_t num_cce = bp_l2_params.num_cce;
+    // 0 without a parameter ROM
+    uint64_t num_cce = bp_param_get(PARAM_NUM_CCE);
     if (num_cce <= 1)
       return 0;
 
-    int set_width = l2cache_clog2(bp_l2_params.lce_sets);
-    int block_offset = l2cache_clog2(bp_l2_params.block_width / 8);
+    // The most sets of any L1
+    uint64_t lce_sets = bp_param_get(PARAM_ICACHE_SETS);
+    if (bp_param_get(PARAM_DCACHE_SETS) > lce_sets) lce_sets = bp_param_get(PARAM_DCACHE_SETS);
+    if (bp_param_get(PARAM_ACACHE_SETS) > lce_sets) lce_sets = bp_param_get(PARAM_ACACHE_SETS);
+
+    int set_width = l2cache_clog2(lce_sets);
+    int block_offset = l2cache_clog2(bp_param_get(PARAM_BEDROCK_BLOCK_WIDTH) / 8);
 
     uint64_t set = (address >> block_offset) & ((1ULL << set_width) - 1);
     uint64_t reversed = 0;

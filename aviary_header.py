@@ -73,6 +73,8 @@ def header(fields):
   for i, f in enumerate(fields + ["sentinel"]):
     name = "PARAM_" + f.upper()
     lines.append("#define %-42s((char *)(PARAM_ROM_BASE_ADDR | 0x%04x))\n" % (name, 4*i))
+  lines.append("\n// The fields and the sentinel, one 32-bit word each\n")
+  lines.append("#define PARAM_ROM_WORDS %d\n" % (len(fields) + 1))
   lines.append("\n#endif\n\n")
   return "".join(lines)
 

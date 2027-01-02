@@ -62,7 +62,3 @@ void bp_panic(char *message) {
   bp_finish(1);
 }
 
-uint32_t bp_param_get(char *addr) {
-  return *(volatile uint32_t *) addr;
-}
-

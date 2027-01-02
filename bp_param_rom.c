@@ -5,8 +5,6 @@
 // Copies the parameter ROM into RAM once, at boot. The ROM is slow and needs
 //   M mode, so bp_param_get reads the copy. Without a ROM, the copy stays zero
 
-#define PARAM_SENTINEL_VALUE 0x4c415354 // "LAST"
-
 static uint32_t bp_param_rom[PARAM_ROM_WORDS];
 
 uint32_t bp_param_get(char *addr) {

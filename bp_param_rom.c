@@ -3,24 +3,16 @@
 #include <bp_aviary.h>
 #include <bp_l2_cache.h>
 
-// libperch_tethered.a, which --specs=perch_tethered.specs links, is for
-//   BlackParrot's tethered testbench, whose host has the parameter ROM. This
-//   reads the ROM once, at boot, into what the rest of libperch uses. Programs
-//   without it don't touch the ROM, which other systems may not have
+// Reads the parameter ROM in tile 0's config block once, at boot, into what the
+//   rest of libperch uses. Without the ROM, they keep their defaults
 
 #define PARAM_SENTINEL_VALUE 0x4c415354 // "LAST"
 
 // The boot hart runs this in M mode, before main and before the other harts start
 __attribute__((constructor))
 static void bp_param_rom_read(void) {
-  // -1 where nothing answers; anything else is a ROM with another layout
-  uint32_t sentinel = bp_param_get(PARAM_SENTINEL);
-  if (sentinel != PARAM_SENTINEL_VALUE) {
-    bp_print_string("libperch: no parameter ROM (sentinel ");
-    bp_hprint_uint64(sentinel);
-    bp_print_string("), so the L2 ops assume one CCE, slice, bank, set and way\n");
-    return;
-  }
+  // 0 or -1 where there's no ROM; anything else is a ROM with another layout
+  if (bp_param_get(PARAM_SENTINEL) != PARAM_SENTINEL_VALUE) return;
 
   uint32_t lce_sets = bp_param_get(PARAM_ICACHE_SETS);
   if (bp_param_get(PARAM_DCACHE_SETS) > lce_sets) lce_sets = bp_param_get(PARAM_DCACHE_SETS);

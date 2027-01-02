@@ -37,9 +37,8 @@
 
 // What the L2 ops need to know about the configuration. The defaults are one
 //   CCE, slice, bank, set and way. The parameter ROM is slow and needs M mode,
-//   so the L2 ops don't read it: a program linked with
-//   --specs=perch_tethered.specs reads it once, at boot, into these fields, and
-//   any program can set them
+//   so the L2 ops don't read it: libperch reads it once, at boot, into these
+//   fields, and any program can set them
 typedef struct {
   uint32_t num_cce;
   uint32_t lce_sets;      // the most sets of any L1; the home CCE hash uses it

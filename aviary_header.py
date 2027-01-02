@@ -5,8 +5,9 @@
 #   Generates bp_aviary.h from bp_proc_param_s in black-parrot, which it reads
 #   with slang (pip install pyslang==12.3.0).
 #
-#   The parameter ROM in bp_nonsynth_host holds bp_proc_param_s, one 32-bit
-#   word per field in declaration order, and then a fixed word, the sentinel.
+#   Each tile's config block (bp_me_cfg_slice) has the parameter ROM at 0x1000:
+#   bp_proc_param_s, one 32-bit word per field in declaration order, and then
+#   a fixed word, the sentinel. The header gives tile 0's addresses.
 #
 #   aviary_header.py <black-parrot> -o bp_aviary.h       writes the header
 #   aviary_header.py <black-parrot> --check bp_aviary.h  exits with 1 if it is out of date
@@ -20,7 +21,7 @@ from pyslang import Diags
 from pyslang.driver import Driver
 
 include_dir = "bp_common/src/include"
-rom_base_addr = 0x120000
+rom_base_addr = 0x201000 # tile 0's config block, 0x200000, + 0x1000
 
 preamble = """\
 #ifndef AVIARY_H
@@ -29,10 +30,8 @@ preamble = """\
 //
 // Generated from bp_proc_param_s in black-parrot/bp_common/src/include/bp_common_aviary_cfg_pkgdef.svh
 //   by aviary_header.py. Do not edit; regenerate it instead.
-// It defines a software interface to the hardware parameters available in a BP processor.
-//   Currently this is implemented as a non-synth ROM in a host module, but on a real BP chip
-//   this file could be in flash, some static bootrom, etc. For this reason, we don't
-//   optimize for size.
+// It defines a software interface to the hardware parameters available in a BP processor:
+//   a ROM in each tile's config block. These addresses are tile 0's.
 //
 
 #define PARAM_ROM_BASE_ADDR 0x%x
